@@ -30,9 +30,14 @@ export function isAllowedSender(senderId: number | undefined, chatId: number, al
 export class TelegramAdapter implements ChannelAdapter {
   readonly bot: Bot;
   private readonly allowedChatId: number;
+  private readonly onFatal: ((err: unknown) => void) | undefined;
   private readonly handlers: MessageHandler[] = [];
 
-  constructor(opts: { token: string; allowedChatId: number; botInfo?: BotFullInfo }) {
+  constructor(opts: { token: string; allowedChatId: number; botInfo?: BotFullInfo;
+    /** Called when long polling dies after start() resolved (e.g. 401/409), so the host can exit and let launchd restart. */
+    onFatal?: (err: unknown) => void;
+  }) {
+    this.onFatal = opts.onFatal;
     this.allowedChatId = opts.allowedChatId;
     this.bot = new Bot(opts.token, opts.botInfo ? { botInfo: opts.botInfo } : {});
 
@@ -96,6 +101,7 @@ export class TelegramAdapter implements ChannelAdapter {
         .catch((err: unknown) => {
           log('error', 'telegram polling failed', { err });
           if (!started) reject(err);
+          else this.onFatal?.(err);
         });
     });
   }

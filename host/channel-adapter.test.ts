@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BotFullInfo } from 'grammy/types';
+import { GrammyError } from 'grammy';
 import type { Update } from 'grammy/types';
 import { isAllowedSender, TelegramAdapter, TELEGRAM_MAX_TEXT, type InboundMessage } from './channel-adapter.js';
 
@@ -95,15 +96,17 @@ describe('TelegramAdapter', () => {
   });
 
   it('drops message with no from', async () => {
+    const logs = spyLogs();
     spyLogs();
     const { adapter, calls, received } = setup();
     await adapter.bot.handleUpdate(textUpdate({ chatId: 42, text: 'hi' }));
     expect(received).toHaveLength(0);
     expect(calls).toEqual([]);
+    expect(logs().join('')).toContain('"warn"');
   });
 
   it('ignores non-text messages', async () => {
-    const { adapter, received } = setup();
+    const { adapter, calls, received } = setup();
     await adapter.bot.handleUpdate({
       update_id: ++updateId,
       message: {
@@ -115,6 +118,7 @@ describe('TelegramAdapter', () => {
       },
     });
     expect(received).toHaveLength(0);
+    expect(calls).toEqual([]);
   });
 
   it('logs and survives handler errors', async () => {
@@ -176,11 +180,34 @@ describe('TelegramAdapter', () => {
     await adapter.stop();
   });
 
+  it('calls onFatal once when polling dies after start', async () => {
+    const logs = spyLogs();
+    const onFatal = vi.fn();
+    const adapter = new TelegramAdapter({ token: '1:x', allowedChatId: 42, botInfo: fakeBotInfo, onFatal });
+    const boom = new GrammyError('conflict', { ok: false, error_code: 409, description: 'Conflict' }, 'getUpdates', {});
+    let failPoll: ((e: unknown) => void) | undefined;
+    adapter.bot.api.config.use((_prev, method, _payload, signal) => {
+      if (method !== 'getUpdates' || !signal) return Promise.resolve({ ok: true, result: true } as never);
+      return new Promise((_resolve, reject) => {
+        failPoll = reject;
+      });
+    });
+    await adapter.start();
+    expect(onFatal).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(failPoll).toBeDefined());
+    failPoll!(boom);
+    await vi.waitFor(() => expect(onFatal).toHaveBeenCalledTimes(1));
+    expect(onFatal.mock.calls[0]![0]).toBe(boom);
+    expect(logs().join('')).toContain('"error"');
+  });
+
   it('start rejects if startup fails', async () => {
     const logs = spyLogs();
-    const adapter = new TelegramAdapter({ token: '1:x', allowedChatId: 42, botInfo: fakeBotInfo });
+    const onFatal = vi.fn();
+    const adapter = new TelegramAdapter({ token: '1:x', allowedChatId: 42, botInfo: fakeBotInfo, onFatal });
     adapter.bot.api.config.use(() => Promise.reject(new Error('net down')));
     await expect(adapter.start()).rejects.toThrow('net down');
+    expect(onFatal).not.toHaveBeenCalled();
     expect(logs().join('')).toContain('"error"');
   });
 });
