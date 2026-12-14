@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { loadConfig, loadEnvFile } from './config.js';
@@ -36,5 +37,14 @@ describe('loadEnvFile', () => {
   it('throws when ZERO_ENV_FILE points to a missing file', () => {
     const missing = path.join(os.tmpdir(), 'zero-nonexistent-dir', 'zero.env');
     expect(() => loadEnvFile({ ZERO_ENV_FILE: missing })).toThrow(/ZERO_ENV_FILE/);
+  });
+
+  it('throws when ZERO_ENV_FILE is unreadable (a directory)', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zero-env-'));
+    try {
+      expect(() => loadEnvFile({ ZERO_ENV_FILE: dir })).toThrow(/ZERO_ENV_FILE/);
+    } finally {
+      fs.rmdirSync(dir);
+    }
   });
 });

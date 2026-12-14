@@ -34,5 +34,10 @@ export function loadEnvFile(env: NodeJS.ProcessEnv): void {
   if (explicit !== undefined && !fs.existsSync(explicit)) {
     throw new Error(`ZERO_ENV_FILE points to a missing file: ${explicit}`);
   }
-  dotenv.config({ path: explicit ?? '.env', quiet: true });
+  const { error } = dotenv.config({ path: explicit ?? '.env', quiet: true });
+  if (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (explicit === undefined && code === 'ENOENT') return;
+    throw new Error(`Failed to load env file ${explicit ?? '.env'} (ZERO_ENV_FILE)`, { cause: error });
+  }
 }
