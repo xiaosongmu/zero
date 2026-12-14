@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 # Deploy Zero on zero-mini: pull, verify, render launchd plist, (re)start.
-# Any failure before the launchctl phase leaves the running service untouched.
-set -euo pipefail
+# git pull / npm ci mutate the service's working tree, so until verification
+# (npm ci + typecheck + test) passes, any failure rolls the tree back to the
+# previous commit (git reset --hard + npm ci) and exits non-zero. After tests
+# pass the rollback is disarmed: launchctl-phase failures never reset the tree.
+# After (re)start, the script checks the job is still running (else prints the
+# tail of logs/zero.err.log and exits 1).
+# -E lets the ERR trap fire inside main().
+set -Eeuo pipefail
 
 # Everything lives in main() so bash parses the whole file before `git pull` can rewrite it.
 main() {
@@ -17,6 +23,12 @@ main() {
     fi
   done
 
+  NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]')"
+  if [ "$NODE_MAJOR" -lt 26 ]; then
+    echo "node >= 26 required; found $(node -v) at $(command -v node)" >&2
+    exit 1
+  fi
+
   LABEL="com.zero.agent"
   TARGET="gui/$(id -u)/${LABEL}"
   INSTALLED="$HOME/Library/LaunchAgents/${LABEL}.plist"
@@ -25,6 +37,19 @@ main() {
     echo "refusing to deploy as $(whoami); run as 'zero' (or set ZERO_DEPLOY_ANY_USER=1)" >&2
     exit 1
   fi
+
+  PREV="$(git rev-parse HEAD)"
+  rollback() {
+    local rc=$?
+    trap - ERR
+    set +e
+    echo "==> verification failed; rolling back to $PREV" >&2
+    git reset --hard "$PREV" >&2
+    npm ci >&2
+    echo "deploy failed; rolled back to $PREV" >&2
+    exit "$rc"
+  }
+  trap rollback ERR
 
   echo "==> git pull"
   git pull --ff-only origin main
@@ -37,6 +62,9 @@ main() {
 
   echo "==> test"
   npm test
+
+  # Verified: from here on, failures must not reset the tree.
+  trap - ERR
 
   echo "==> render plist"
   mkdir -p logs "$HOME/Library/LaunchAgents"
@@ -56,10 +84,21 @@ main() {
 
   is_loaded() { launchctl print "$TARGET" >/dev/null 2>&1; }
 
+  verify_running() {
+    sleep 5
+    if launchctl print "$TARGET" 2>/dev/null | grep -Eq 'state = running'; then
+      return 0
+    fi
+    echo "service not running 5s after start; last 20 lines of logs/zero.err.log:" >&2
+    tail -n 20 "$HOME/zero/logs/zero.err.log" >&2 || true
+    exit 1
+  }
+
   echo "==> launchctl"
   if is_loaded && [ "$CHANGED" = 0 ]; then
     echo "plist unchanged; restarting (kickstart -k)"
     launchctl kickstart -k "$TARGET"
+    verify_running
     echo "==> deployed"
     exit 0
   fi
@@ -86,6 +125,7 @@ main() {
   echo "bootstrap"
   for attempt in 1 2 3 4 5; do
     if launchctl bootstrap "gui/$(id -u)" "$INSTALLED"; then
+      verify_running
       echo "==> deployed"
       exit 0
     fi
