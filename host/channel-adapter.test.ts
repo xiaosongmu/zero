@@ -97,7 +97,6 @@ describe('TelegramAdapter', () => {
 
   it('drops message with no from', async () => {
     const logs = spyLogs();
-    spyLogs();
     const { adapter, calls, received } = setup();
     await adapter.bot.handleUpdate(textUpdate({ chatId: 42, text: 'hi' }));
     expect(received).toHaveLength(0);

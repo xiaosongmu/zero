@@ -4,7 +4,11 @@ import { z } from 'zod';
 
 const schema = z.object({
   TELEGRAM_BOT_TOKEN: z.string().min(1),
-  ALLOWED_TELEGRAM_CHAT_ID: z.string().regex(/^-?\d+$/).transform(Number),
+  ALLOWED_TELEGRAM_CHAT_ID: z
+    .string()
+    .regex(/^-?\d+$/)
+    .transform(Number)
+    .refine((n) => n !== 0, { message: 'must be a real chat id, not 0 (placeholder)' }),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
 });
 
