@@ -86,7 +86,10 @@ main() {
 
   verify_running() {
     sleep 5
-    if launchctl print "$TARGET" 2>/dev/null | grep -Eq 'state = running'; then
+    # Capture first: `print | grep -q` under pipefail can fail with SIGPIPE (141) on a healthy service.
+    local status
+    status="$(launchctl print "$TARGET" 2>/dev/null || true)"
+    if grep -Eq 'state = running' <<<"$status"; then
       return 0
     fi
     echo "service not running 5s after start; last 20 lines of logs/zero.err.log:" >&2
