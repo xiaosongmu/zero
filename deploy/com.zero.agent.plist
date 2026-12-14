@@ -12,7 +12,7 @@
     <string>host/index.ts</string>
   </array>
   <key>WorkingDirectory</key>
-  <string>__HOME__/zero</string>
+  <string>__REPO__</string>
   <key>EnvironmentVariables</key>
   <dict>
     <key>NODE_ENV</key>
@@ -29,8 +29,8 @@
   <key>ThrottleInterval</key>
   <integer>10</integer>
   <key>StandardOutPath</key>
-  <string>__HOME__/zero/logs/zero.out.log</string>
+  <string>__REPO__/logs/zero.out.log</string>
   <key>StandardErrorPath</key>
-  <string>__HOME__/zero/logs/zero.err.log</string>
+  <string>__REPO__/logs/zero.err.log</string>
 </dict>
 </plist>

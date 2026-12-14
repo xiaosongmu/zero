@@ -10,4 +10,4 @@ typecheck:
 	npm run typecheck
 
 deploy:
-	git push origin main && ssh xiaosongmu@zero-mini 'cd ~/zero && ./scripts/deploy.sh'
+	git push origin main && ssh xiaosongmu@zero-mini 'cd ~/Development/zero && ./scripts/deploy.sh'

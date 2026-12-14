@@ -71,7 +71,8 @@ main() {
   NODE_BIN="$(command -v node)"
   RENDERED="$(mktemp -t zero-plist)"
   trap 'rm -f "$RENDERED"' EXIT
-  sed -e "s|__HOME__|$HOME|g" \
+  sed -e "s|__REPO__|$PWD|g" \
+      -e "s|__HOME__|$HOME|g" \
       -e "s|__NODE_DIR__|$(dirname "$NODE_BIN")|g" \
       -e "s|__NODE__|$NODE_BIN|g" \
       deploy/com.zero.agent.plist > "$RENDERED"
@@ -93,7 +94,7 @@ main() {
       return 0
     fi
     echo "service not running 5s after start; last 20 lines of logs/zero.err.log:" >&2
-    tail -n 20 "$HOME/zero/logs/zero.err.log" >&2 || true
+    tail -n 20 "$PWD/logs/zero.err.log" >&2 || true
     exit 1
   }
 

@@ -14,8 +14,8 @@ Stand up the TypeScript/Vitest skeleton, a minimal Telegram echo bot behind `Cha
    - Handle `SIGINT`/`SIGTERM` cleanly.
 4. **Deployment (`scripts/deploy.sh`, `deploy/com.zero.agent.plist`, `Makefile`):**
    - `scripts/deploy.sh`: runs on `zero-mini`; executes `git pull --ff-only origin main`, `npm ci`, `npm run typecheck`, `npm test` (aborts on failure), and restarts the `launchd` service (`com.zero.agent`).
-   - `deploy/com.zero.agent.plist`: template `launchd` agent running under user `xiaosongmu` (the mini's main, auto-login account) with `KeepAlive: true` and logs in `~/zero/logs/`.
-   - `Makefile`: `make dev` (runs locally against `@zero_dev_bot`) and `make deploy` (`git push origin main && ssh xiaosongmu@zero-mini 'cd ~/zero && ./scripts/deploy.sh'`).
+   - `deploy/com.zero.agent.plist`: template `launchd` agent running under user `xiaosongmu` (the mini's main, auto-login account) with `KeepAlive: true` and logs in `<repo>/logs/` (repo at `~/Development/zero` on the mini).
+   - `Makefile`: `make dev` (runs locally against `@zero_dev_bot`) and `make deploy` (`git push origin main && ssh xiaosongmu@zero-mini 'cd ~/Development/zero && ./scripts/deploy.sh'`).
 
 ## Exit Criteria
 - `npm run typecheck` and `npm test` pass locally.
