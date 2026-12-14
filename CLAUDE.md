@@ -13,7 +13,7 @@ Dev happens locally on MacBook (**Model A**); prod deploys to `zero-mini` via `m
 ## Architecture & Security Boundaries (HARD RULES)
 
 1. **Strict** `host/` **vs** `core/` **split:**
-   - `host/` runs on macOS and is the ONLY layer allowed to hold real credentials (`~/.zero-secrets/`), talk to Telegram/iMessage directly, run `launchd`/cron schedules, or swap surrogate tokens (`sentinel-proxy.ts`).
+   - `host/` (the repo directory) runs on macOS. Only code under `host/` may read `~/.zero-secrets/` (a directory in the user's home on the mini, outside the repo and never in git) or handle real credentials. It is also the only layer that may talk to Telegram/iMessage directly, run `launchd`/cron schedules, or swap surrogate tokens (`sentinel-proxy.ts`).
    - `core/` runs inside an isolated OrbStack container (Phase 2+) with NO direct internet access and ONLY surrogate/placeholder tokens. **Never** read `~/.zero-secrets/` or real API keys inside `core/`.
 2. **Zero secrets in git:** NEVER commit tokens, `.env`, `zero.db`, or `media/`. Keep `.env.example` updated with dummy values only.
 3. **Single-user allowlist:** `host/channel-adapter.ts` MUST silently drop all inbound messages whose sender ID does not match `ALLOWED_TELEGRAM_CHAT_ID`.
