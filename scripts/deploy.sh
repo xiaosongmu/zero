@@ -33,8 +33,8 @@ main() {
   TARGET="gui/$(id -u)/${LABEL}"
   INSTALLED="$HOME/Library/LaunchAgents/${LABEL}.plist"
 
-  if [ "$(whoami)" != "zero" ] && [ "${ZERO_DEPLOY_ANY_USER:-}" != "1" ]; then
-    echo "refusing to deploy as $(whoami); run as 'zero' (or set ZERO_DEPLOY_ANY_USER=1)" >&2
+  if [ "$(whoami)" != "xiaosongmu" ] && [ "${ZERO_DEPLOY_ANY_USER:-}" != "1" ]; then
+    echo "refusing to deploy as $(whoami); run as 'xiaosongmu' (or set ZERO_DEPLOY_ANY_USER=1)" >&2
     exit 1
   fi
 
